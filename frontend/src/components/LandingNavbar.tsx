@@ -335,46 +335,38 @@ export default function GiftLandingNavbar() {
 
                         {/* Brand */}
                         {isBuildGift ? (
-                            <div
-                              <Link
-                                  href="/"
-                                  aria-label="Go to home page"
-                                  className="
-                                      flex
-                                      shrink-0
-                                      items-center
-                                      gap-2
-                                      text-[#4b3b31]
-                                  "
-                              >
-                            <Image
-                                src="/images/favicon.ico"
-                                alt=""
-                                width={50}
-                                height={50}
-                                priority
-                                className="
-                                    flex
-                                    shrink-0
-                                    items-center
-                                    gap-2
-                                    text-[#4b3b31]
-                                    cursor-default
-                                "
-                            >  
-
-                                <span
+                                <Link
+                                    href="/"
+                                    aria-label="Go to home page"
                                     className="
-                                        font-serif
-                                        text-[18px]
-                                        tracking-[0.34em]
-                                        sm:text-[20px]
+                                        flex
+                                        shrink-0
+                                        items-center
+                                        gap-2
+                                        text-[#4b3b31]
                                     "
                                 >
-                                    SEIJAKU
-                                </span>
-                            </div>
-                        ) : (
+                                    <Image
+                                        src="/images/favicon.ico"
+                                        alt="Seijaku"
+                                        width={50}
+                                        height={50}
+                                        priority
+                                        className="shrink-0 cursor-default"
+                                    />
+
+                                    <span
+                                        className="
+                                            font-serif
+                                            text-[18px]
+                                            tracking-[0.34em]
+                                            sm:text-[20px]
+                                        "
+                                    >
+                                        SEIJAKU
+                                    </span>
+                                </Link>
+                            ) : (
                             <Link
                                 href="/"
                                 aria-label="Go to home page"
