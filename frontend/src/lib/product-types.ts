@@ -1,6 +1,7 @@
 import { publicBackendJson, type PublicFetchOptions } from "@/src/lib/backend";
 import { cacheTags } from "@/src/lib/cache-tags";
 import type { ShopBridgeSlug } from "@/src/lib/shop-routes";
+import type { GiftCategoryKey } from "@/src/lib/gift-presets";
 import type { ShopItemType, ShopMaterial, ShopUseCase } from "@/src/lib/shop-taxonomy";
 
 // ProductView is the read-only public product shape consumed by every
@@ -32,7 +33,8 @@ export type ProductView = {
   metadata?: Record<string, unknown> | null;
   buildGift?: {
     enabled: boolean;
-    section: ShopBridgeSlug;
+    section: ShopBridgeSlug | GiftCategoryKey;
+    order?: number;
   };
   // Per-product variant pickers (e.g. colour tone, size, blend).
   customizationOptions?: Array<{
@@ -159,23 +161,32 @@ export function normalizeBackendProduct(b: BackendProduct): ProductView | null {
   const imageAlt = b.primaryImage?.altText ?? b.imageAlt ?? undefined;
 
   const rawBuildGift = (b.metadata?.buildGift ?? b.metadata?.build_gift) as
-    | { enabled?: boolean; section?: string }
+    | { enabled?: boolean; section?: string; order?: number }
     | undefined;
+
+  let normalizedSection = rawBuildGift?.section;
+  const productText = `${b.type || ""} ${b.slug || ""} ${b.title || ""}`.toLowerCase();
+  if (normalizedSection === "scarves-and-squares") {
+    normalizedSection = productText.includes("pocket") ? "pocket-squares" : "scarves";
+  } else if (normalizedSection === "diffusers") {
+    normalizedSection = productText.includes("oil") || productText.includes("melt") ? "diffuser-oils" : "diffusers";
+  }
 
   const buildGift = rawBuildGift?.enabled
     ? {
         enabled: true,
-        section: (rawBuildGift.section || b.bridgePages[0]?.slug || "scarves-and-squares") as ShopBridgeSlug,
+        section: (normalizedSection || b.bridgePages[0]?.slug || "scarves-and-squares") as ShopBridgeSlug | GiftCategoryKey,
+        order: typeof rawBuildGift.order === "number" ? rawBuildGift.order : undefined,
       }
     : undefined;
 
   const bridgeCategory = buildGift?.enabled && buildGift.section
-    ? buildGift.section
+    ? (buildGift.section as ProductView["bridgeCategory"])
     : ((b.bridgePages[0]?.slug ?? undefined) as ProductView["bridgeCategory"]);
 
   return {
     id: b.id,
-    slug: b.slug,
+    slug: b.slug.trim(),
     title: b.title,
     heightCm: b.heightCm,
     weightGrams: b.weightGrams,
@@ -202,8 +213,9 @@ export function normalizeBackendProduct(b: BackendProduct): ProductView | null {
       if (!b.options || b.options.length === 0) return undefined;
       const opts = b.options
         .map((o) => {
-          const inStockValues = (o.values ?? []).filter(
-            (v) => (v.stock === undefined || v.stock === null || v.stock > 0) && (v.isActive ?? true)
+          const inStockValues = (o.values ?? [])
+          .filter(
+            (v) => (v.stock === undefined || v.stock === null || v.stock >= 0) && (v.isActive ?? true)
           );
           return {
             label: o.label,
@@ -245,16 +257,30 @@ export async function fetchProducts(options?: PublicFetchOptions): Promise<Produ
 // record or the slug is missing. Throws on transport failure — callers in
 // server components can let that bubble to Next's error boundary.
 export async function fetchProductBySlug(slug: string): Promise<ProductView | null> {
+  const cleanSlug = slug.trim();
   try {
     // Backend wraps the product in { item: ... }; unwrap before normalizing
     // or normalizeBackendProduct sees missing fields and returns null.
     const { item } = await publicBackendJson<{ item: BackendProduct }>(
-      `/catalog/products/${encodeURIComponent(slug)}`,
+      `/catalog/products/${encodeURIComponent(cleanSlug)}`,
       { tags: [cacheTags.products] },
     );
     return normalizeBackendProduct(item);
   } catch {
-    return null;
+    // Fallback: search the product catalog for matching slug or hyphen/underscore variations
+    try {
+      const all = await fetchProducts();
+      const match = all.find(
+        (p) =>
+          p.slug === cleanSlug ||
+          p.slug.toLowerCase() === cleanSlug.toLowerCase() ||
+          p.slug.replace(/_/g, "-") === cleanSlug.replace(/_/g, "-") ||
+          p.slug.replace(/-/g, "_") === cleanSlug.replace(/-/g, "_"),
+      );
+      return match ?? null;
+    } catch {
+      return null;
+    }
   }
 }
 

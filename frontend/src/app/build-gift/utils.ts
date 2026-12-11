@@ -10,7 +10,11 @@
  * Configurable min/max product limits (default min: 2, max: 3).
  */
 
+import type { GiftCategoryKey } from "@/src/lib/gift-presets";
+import { ProductView } from "@/src/lib/product-types";
+
 export type GiftStepKey =
+    | GiftCategoryKey
     | "scarves-and-squares"
     | "perfumes"
     | "dokra-ornaments"
@@ -54,7 +58,7 @@ export type GiftCheckoutBundle = {
     items: GiftCheckoutItem[];
 };
 
-export const DEFAULT_MIN_GIFT_PRODUCTS = 2;
+export const DEFAULT_MIN_GIFT_PRODUCTS = 3;
 export const DEFAULT_MAX_GIFT_PRODUCTS = 3;
 
 const STORAGE_KEY_V2 = "seijaku-gift-selection-v2";
@@ -74,7 +78,12 @@ export function setStoredGiftItems(items: GiftItemSelection[]): void {
     }
 
     try {
-        window.localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(items));
+        if (items.length === 0) {
+            window.localStorage.removeItem(STORAGE_KEY_V2);
+            window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+        } else {
+            window.localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(items));
+        }
     } catch (error) {
         console.error("Unable to save gift selections to localStorage.", error);
     }
@@ -94,15 +103,20 @@ export function getStoredGiftItems(): GiftItemSelection[] {
         if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) {
-                return parsed.filter(
-                    (item): item is GiftItemSelection =>
-                        Boolean(
-                            item &&
+                return parsed
+                    .filter(
+                        (item): item is GiftItemSelection =>
+                            Boolean(
+                                item &&
                                 typeof item === "object" &&
                                 typeof item.productId === "string" &&
                                 item.productId,
-                        ),
-                );
+                            ),
+                    )
+                    .map((item) => ({
+                        ...item,
+                        instanceId: item.instanceId || generateInstanceId(),
+                    }));
             }
         }
 
@@ -213,5 +227,35 @@ export function clearGiftCheckoutBundle(): void {
     if (typeof window === "undefined") return;
     try {
         window.localStorage.removeItem(GIFT_CHECKOUT_STORAGE_KEY);
-    } catch {}
+    } catch { }
+}
+
+/**
+ * Get the final unit price for a gift product, including any selected customization options.
+ * Returns 0 if the product is null or undefined.
+ * @param product 
+ * @param selectedOptions 
+ * @returns 
+ */
+export function getGiftUnitPrice(
+    product: ProductView | null | undefined,
+    selectedOptions?: Record<string, string> | null,
+): number {
+    if (!product) return 0;
+
+    let finalPrice = product.price;
+
+    for (const option of product.customizationOptions ?? []) {
+        const selectedValue = selectedOptions?.[option.label];
+
+        if (!selectedValue) continue;
+
+        const pricing = option.valuesWithPricing?.find(
+            (value) => value.label === selectedValue,
+        );
+
+        finalPrice += pricing?.priceDelta ?? 0;
+    }
+
+    return Math.max(0, finalPrice);
 }
