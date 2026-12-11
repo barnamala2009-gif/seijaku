@@ -40,7 +40,7 @@ npm run dev:frontend                 # Next dev on :3000 (or :3001 if 3000 is ta
 npm run dev:backend                  # Express+tsx watch on :4001
 
 # build / validate
-npm run build                        # frontend-only — used by Vercel prod build
+npm run build                        # frontend-only build
 npm run build:all                    # frontend + backend (use this for local validation)
 cd frontend && npx tsc --noEmit      # frontend typecheck
 cd frontend && npm run lint          # eslint
@@ -87,7 +87,7 @@ Login: http://localhost:3000/admin/login (or :3001).
 - **Self-hosted fonts** live in `frontend/src/app/fonts/*.woff2`. Don't reintroduce `next/font/google`.
 - **`NEXT_IGNORE_INCORRECT_LOCKFILE=1`** is set in `frontend` dev and build scripts deliberately to avoid Next's lockfile patcher breaking the workspace layout. Don't remove it.
 - **Caching contract (Decision #15).** Public server reads go through `publicBackendJson(path, { revalidate, tags })` in `frontend/src/lib/backend.ts` — always pass explicit `tags: CacheTag[]`. Admin reads go through `adminBackendJson(...)` which pins `no-store`. Admin writes through `/api/admin/proxy/*` auto-invalidate tags via `tagsForAdminWrite(upstreamPath)` in `frontend/src/lib/cache-tags.ts` — add new admin resources to that map in the same change.
-- **`next/image` allowlist** (`frontend/next.config.ts`). The Vercel image optimizer rejects external hosts unless they're in `images.remotePatterns`; admin-uploaded media lives at `rgkkylnelrqavzfwubhi.supabase.co` and is whitelisted there. If the bucket / project ref ever changes (Decision #12 follow-up), update the allowlist in the same change or every uploaded image will return `INVALID_IMAGE_OPTIMIZE_REQUEST` and crash the React tree on hydration.
+- **`next/image` allowlist** (`frontend/next.config.ts`). The Next.js image optimizer rejects external hosts unless they're in `images.remotePatterns`; admin-uploaded media lives at `rgkkylnelrqavzfwubhi.supabase.co` and is whitelisted there if enabled. If the bucket / project ref ever changes (Decision #12 follow-up), update the allowlist in the same change or every uploaded image will return `INVALID_IMAGE_OPTIMIZE_REQUEST` and crash the React tree on hydration.
 - **Admin image uploads** use the generic `image` field type in `ResourceManager` (`frontend/src/components/admin/ResourceManager.tsx`). It POSTs to the existing `/admin/media/upload` route and writes the returned URL into the bridge's string column — backwards compatible with hand-typed `/images/...` paths. Reuse the same field type for any new admin form that needs media upload.
 
 ## When Making Changes
@@ -100,22 +100,19 @@ Login: http://localhost:3000/admin/login (or :3001).
 
 ## Git & Deployment
 
-- Remote: `github.com/wanderingcalcuttan/seijaku`. Production branch is **`main`** for both Vercel projects.
-- Workflow: feature branch → PR → merge to `main` → Vercel auto-deploys both projects (`seijaku` frontend and `seijaku-backend`).
-- No GitHub Actions. All CI is Vercel Git integration.
-- Vercel monorepo filter: commits touching only `frontend/` skip the backend build (and vice versa). Root-file commits rebuild both.
+- Remote: `github.com/wanderingcalcuttan/seijaku`. Production branch is **`main`**.
+- Workflow: feature branch → PR → merge to `main`.
+- No GitHub Actions.
 - Local `gh` wrapper: `./.git-tools/gh-local` uses the repo-specific GitHub account (`wanderingcalcuttan`). Use it, not global `gh`, for repo ops.
-- **Backend is on Render Free (not Vercel).** Express app at `https://seijaku-backend.onrender.com`. Render auto-deploys on push to `main` — build command is `npm install && npm run build && npm run prisma:deploy`, so Prisma migrations apply automatically before the new process starts. Free tier sleeps after 15 min of inactivity; first request after idle waits 30-50s for wake-up. Upgrade to Render's always-on tier ($7/mo) to eliminate the wake-up delay when real traffic starts.
-- **Frontend is on Vercel** at `https://www.seijaku.co` (custom) and `https://seijaku-kappa.vercel.app` (alias). Auto-deploys on push to `main`. Frontend's `BACKEND_INTERNAL_URL` env var points at the Render backend.
-- **Preview env var gap:** `BACKEND_INTERNAL_URL`, `ADMIN_COOKIE_SECRET` are Production-only on Vercel frontend. Preview admin flows will be broken until Preview-scope values are added.
+- **Backend is on Render Free.** Express app at `https://seijaku-backend.onrender.com`. Render auto-deploys on push to `main` — build command is `npm install && npm run build && npm run prisma:deploy`, so Prisma migrations apply automatically before the new process starts. Free tier sleeps after 15 min of inactivity; first request after idle waits 30-50s for wake-up. Upgrade to Render's always-on tier ($7/mo) to eliminate the wake-up delay when real traffic starts.
+- **Frontend:** Next.js app at `https://www.seijaku.co`. Frontend's `BACKEND_INTERNAL_URL` env var points at the Render backend.
 - **Object storage is Supabase Storage** via the S3 driver. Bucket `seijaku-media-prod` in us-east-1. Public-read; uploads authenticated with S3 credentials bypassing Supabase RLS. Uploaded URL pattern: `https://<project-ref>.supabase.co/storage/v1/object/public/seijaku-media-prod/<filename>`. AWS SDK is lazy-loaded to reduce cold start. Driver is provider-agnostic; swap to R2/B2/AWS later is just env vars.
-- **CORS is locked on Render prod.** `CORS_ORIGIN=https://seijaku-kappa.vercel.app`. Add `https://www.seijaku.co` to the comma-separated list when convenient. Note: the browser never calls the backend directly (all traffic through the Next BFF, server-to-server), so CORS is defense-in-depth here, not a functional requirement.
-- **Vercel Blob was rejected.** PRs #7 and #8 both hung serverless functions on cold start. Root cause unconfirmed (likely Vercel integration auto-wiring + Express conflict). Reverted in PR #9. Documented in `DECISIONS.md#12`.
+- **CORS on Render prod.** Set `CORS_ORIGIN` to the allowed frontend origin(s) (e.g. `https://www.seijaku.co`, comma-separated). Note: the browser never calls the backend directly (all traffic through the Next BFF, server-to-server), so CORS is defense-in-depth here, not a functional requirement.
 
 ## Things Not To Do
 
 - Don't commit `.env` files. Both `backend/.env` and any frontend secret env are git-ignored — keep them that way.
-- Don't push directly to `main`. Use a feature branch + PR so Vercel produces a preview first.
+- Don't push directly to `main`. Use a feature branch + PR.
 - Don't edit bundled images in `frontend/public/images` assuming admin media library will reflect the change — the two systems are not yet linked for public pages.
 - Don't introduce a new top-level content registry in `frontend/src/lib`. New content should go through the backend; new frontend-only copy belongs in a route-level file.
 - Don't run `git add -A` or `git add .` — stage by path to avoid sweeping in `.env`, `node_modules`, or build artifacts.

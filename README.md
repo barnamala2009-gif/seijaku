@@ -197,11 +197,10 @@ Next admin/session boundary:
 
 ## Deployment Model
 
-Frontend: **Vercel** (project `seijaku`, Root Directory `frontend/`)
+Frontend: **Next.js** (Root Directory `frontend/`)
 
-- Production aliases: `https://www.seijaku.co` and `https://seijaku-kappa.vercel.app`
+- Production domain: `https://www.seijaku.co`
 - Production env: `BACKEND_INTERNAL_URL` (points at Render backend), `ADMIN_COOKIE_SECRET`
-- Auto-deploys on push to `main`
 
 Backend: **Render Free** (service `seijaku-backend`, Root Directory `backend/`)
 

@@ -28,7 +28,7 @@ Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4, Framer Motion. S
 - **`LifestyleSetField` selection modes:** fields default to SINGLE (`<select>` dropdown). Set `selectionMode: "MULTI"` + `minSelections` + `maxSelections` for a checkbox list with hard-cap enforcement (unchecked rows disable once `maxSelections` is hit). Selected values become `string[]` for MULTI fields vs `string` for SINGLE — hence the `LifestyleFieldValue = string | string[]` alias. Live Calm Gift Pouch's picker options derive from the `ProductView[]` prop flowing into `LifestylePageClient` via `buildLifestyleSections(products)` (Decision #23), filtered by `bridgeCategory` + buyable status
 - `src/components/admin/*` — admin shell and editors; call `/api/admin/proxy/*` from the client. The SUPER_ADMIN "Sync New Products" button was deleted in Phase 4b.final (Decision #26) — all product creation now goes through `/admin/products/new`
 - `src/components/admin/ResourceManager.tsx` — generic admin form used by `/admin/bridge-pages`, `/admin/articles`, `/admin/retreats`, `/admin/programs`, etc. Field types include `text`, `textarea`, `select`, `checkbox`, `number`, `datetime`, `json`, `stringArray`, `email`, `password`, and `image`. The `image` type renders an Upload button + thumbnail + URL-text fallback; uploads go through `/api/admin/proxy/media/upload` and write the returned URL into the bridge's string column (Decision #31). Empty text-like fields serialize as `""` (not `null`); empty JSON fields as `{}` — the Zod schemas in the backend `bridgePageSchema` and friends reject `null` on `z.string()` columns
-- `next.config.ts` — `images.remotePatterns` whitelists the Supabase Storage host. Required for any `<Image src=...>` pointing at admin-uploaded media (Decision #31). If the bucket / project ref ever changes (Decision #12 follow-up), update the allowlist or every uploaded image will return `INVALID_IMAGE_OPTIMIZE_REQUEST` from the Vercel image proxy
+- `next.config.ts` — `images.remotePatterns` whitelists media/backend hosts. Required for any `<Image src=...>` pointing at remote media when Next.js image optimization is active (Decision #31). If the media host ever changes, update the allowlist so images don't fail optimization
 - `src/lib/admin-session.ts` — signed httpOnly cookie helpers (server-only)
 - `src/lib/admin-backend.ts` — typed admin API fetcher for server components (redirects to `/admin/login` on 401)
 - `src/lib/backend.ts` — low-level backend fetch used by both public proxy and admin helpers
@@ -69,17 +69,17 @@ Port 3000 default, falls through to 3001 if busy. Admin login: `/admin/login`.
 ```bash
 npx tsc --noEmit            # typecheck only
 npm run lint                # eslint
-npm run build               # full Next build (used by Vercel)
+npm run build               # full Next build
 ```
 
-`NEXT_IGNORE_INCORRECT_LOCKFILE=1` is set in dev/build scripts — do not remove. Sharp is pinned for image optimization; don't drop it. Optional deps `@tailwindcss/oxide-linux-x64-gnu` and `lightningcss-linux-x64-gnu` are pinned for Vercel Linux builds.
+`NEXT_IGNORE_INCORRECT_LOCKFILE=1` is set in dev/build scripts — do not remove. Sharp is pinned for image optimization; don't drop it. Optional deps `@tailwindcss/oxide-linux-x64-gnu` and `lightningcss-linux-x64-gnu` are pinned for Linux builds.
 
 ## Env Vars
 
-- `BACKEND_INTERNAL_URL` — base URL for backend (default `http://localhost:4001`). Must be set in Vercel Preview+Production.
+- `BACKEND_INTERNAL_URL` — base URL for backend (default `http://localhost:4001`). Must be set in Preview+Production.
 - `ADMIN_COOKIE_NAME` — optional, defaults to `seijaku-admin-session`.
-- `ADMIN_COOKIE_SECRET` — HMAC secret for the admin session cookie. Required in Vercel Preview+Production.
-- `NEXT_PUBLIC_RAZORPAY_KEY_ID` — Razorpay public key id used by the Checkout SDK (`Razorpay({ key, ... })` in `CheckoutPageClient`). Must be set in Vercel Preview+Production. **Only the `key_id` ever reaches the browser** — `key_secret` and `webhook_secret` are backend-only (Decision #33).
+- `ADMIN_COOKIE_SECRET` — HMAC secret for the admin session cookie. Required in Preview+Production.
+- `NEXT_PUBLIC_RAZORPAY_KEY_ID` — Razorpay public key id used by the Checkout SDK (`Razorpay({ key, ... })` in `CheckoutPageClient`). Must be set in Preview+Production. **Only the `key_id` ever reaches the browser** — `key_secret` and `webhook_secret` are backend-only (Decision #33).
 
 The `key_id` is the only `NEXT_PUBLIC_*` var in this app. All other backend access is server-side by design.
 
