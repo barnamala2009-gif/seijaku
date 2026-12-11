@@ -107,7 +107,7 @@ npm run build:backend
 
 That backend build path runs Prisma client generation before TypeScript compile, which keeps clean installs and future backend deployments from failing on a missing generated client. **Local `npm run build:backend` never touches a remote database.**
 
-On Vercel, the backend uses `scripts/vercel-build.sh` (invoked as `npm run vercel-build`). On Production builds only, that script runs `prisma migrate deploy` against the unpooled Postgres URL after generate + compile. Preview and Development Vercel builds skip the migrate step. To run migrations manually against prod from a local machine (emergency only), cd into `backend/` and run `npx prisma migrate deploy` with `DATABASE_URL` pointed at the unpooled Neon URL.
+On Render, the build command runs `prisma migrate deploy` after generate + compile. To run migrations manually against prod from a local machine (emergency only), cd into `backend/` and run `npx prisma migrate deploy` with `DATABASE_URL` pointed at the unpooled Neon URL.
 
 Full frontend + backend validation from the repo root:
 
@@ -204,7 +204,7 @@ This repo has already hit missing-dependency issues after branch switches.
 
 - The frontend now self-hosts its fonts from `frontend/src/app/fonts`.
 - Frontend production builds should no longer need Google Fonts network access.
-- The root `npm run build` command intentionally builds the frontend only so the current Vercel frontend project can keep passing while it still targets the repo root.
+- The root `npm run build` command intentionally builds the frontend only.
 - Use `npm run build:all` when you want local validation of both workspaces together.
 - The frontend build intentionally sets `NEXT_IGNORE_INCORRECT_LOCKFILE=1` to avoid Next's lockfile patcher breaking inside the npm workspace layout.
 

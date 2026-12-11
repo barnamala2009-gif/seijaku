@@ -41,11 +41,6 @@ yarn-error.log*
 /backend/.env*
 !/backend/.env.example
 
-# vercel
-.vercel
-/frontend/.vercel
-/backend/.vercel
-
 # typescript
 *.tsbuildinfo
 

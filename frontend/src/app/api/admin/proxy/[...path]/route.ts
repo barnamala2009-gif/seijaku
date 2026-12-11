@@ -11,9 +11,6 @@ function resolveSelfBaseUrl(request: NextRequest): string {
   if (envBase) {
     return envBase.replace(/\/$/, "");
   }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
-  }
   return request.nextUrl.origin;
 }
 
