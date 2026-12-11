@@ -345,7 +345,7 @@ export default function GiftLandingNavbar() {
                             "
                         >
                             <Image
-                                src="/images/seijaku-emblem-g.png"
+                                src="/images/favicon.ico"
                                 alt=""
                                 width={50}
                                 height={50}

@@ -57,7 +57,7 @@ export default function Navbar() {
 
             <Link href="/" aria-label="Go to home page" className="inline-flex items-center justify-center">
               <Image
-                src="/images/seijaku-emblem-g.png"
+                src="/images/favicon.ico"
                 alt="Seijaku emblem"
                 width={48}
                 height={48}
