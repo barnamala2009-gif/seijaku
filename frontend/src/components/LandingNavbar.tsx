@@ -336,6 +336,23 @@ export default function GiftLandingNavbar() {
                         {/* Brand */}
                         {isBuildGift ? (
                             <div
+                              <Link
+                                  href="/"
+                                  aria-label="Go to home page"
+                                  className="
+                                      flex
+                                      shrink-0
+                                      items-center
+                                      gap-2
+                                      text-[#4b3b31]
+                                  "
+                              >
+                            <Image
+                                src="/images/favicon.ico"
+                                alt=""
+                                width={50}
+                                height={50}
+                                priority
                                 className="
                                     flex
                                     shrink-0
@@ -344,17 +361,7 @@ export default function GiftLandingNavbar() {
                                     text-[#4b3b31]
                                     cursor-default
                                 "
-                            >
-                                <Image
-                                    src="/images/seijaku-emblem-g.png"
-                                    alt=""
-                                    width={50}
-                                    height={50}
-                                    priority
-                                    className="
-                                        object-contain
-                                    "
-                                />
+                            >  
 
                                 <span
                                     className="

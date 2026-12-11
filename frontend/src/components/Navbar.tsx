@@ -68,9 +68,9 @@ export default function Navbar() {
                 />
               </span>
             ) : (
-              <Link href="/" aria-label="Go to home page" className="inline-flex items-center justify-center">
+               <Link href="/" aria-label="Go to home page" className="inline-flex items-center justify-center">
                 <Image
-                  src="/images/seijaku-emblem-g.png"
+                  src="/images/favicon.ico"
                   alt="Seijaku emblem"
                   width={48}
                   height={48}
@@ -78,7 +78,7 @@ export default function Navbar() {
                   priority
                 />
               </Link>
-            )}
+            )}           
 
             <div className="flex items-center justify-end gap-3.5 pr-1 text-[#e0c98a] sm:gap-5 sm:pr-2 lg:pr-0">
               <button
